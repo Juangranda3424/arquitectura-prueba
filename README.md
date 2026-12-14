@@ -21,7 +21,7 @@ docker compose up -d --build --wait fifa-api banco-api ticketpremium-api web
 
 La primera vez tarda alrededor de un minuto mientras se crean las bases.
 
-Cliente de consola: `mvn -q -f clients/console/pom.xml compile exec:java`
+Clientes opcionales: `mvn -q -f clients/console/pom.xml compile exec:java` y `mvn -q -f clients/desktop/pom.xml compile exec:java`
 
 ## Variables de entorno (`.env`)
 
@@ -62,7 +62,9 @@ Para ver cada motivo de rechazo: `GET http://localhost:8082/api/v1/clientes/{ced
 | Factura, cliente y ocupante de un asiento | TicketPremium `GET /admin/asientos/{codigo}` |
 | CRUD | TicketPremium `/admin/paises`, `/estadios`, `/localidades`, `/partidos`, `/clientes` |
 
-Las rutas privadas usan la cabecera `Authorization: Bearer <token>`, con el token de `POST /auth/login`.
+Las API de FIFA y Banco no piden autenticación: son de uso interno y sus puertos solo se abren en `localhost`. No los exponga a Internet.
+
+Las rutas privadas de TicketPremium usan la cabecera `Authorization: Bearer <token>`, con el token de `POST /auth/login`.
 
 ## Pruebas
 

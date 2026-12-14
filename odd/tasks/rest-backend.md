@@ -17,14 +17,14 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 - **S12 Configuration.** Database URL, user and password come from environment variables so AWS can be adopted last without code changes. No secrets in Git.
 
 ## Tasks
-- [ ] T1 Docker stack, adjustment scripts, three API skeletons (S1, S12) | inline
-- [ ] T2 FIFA API (S2, S3, S4) | inline
-- [ ] T3 Banco API (S5, S6, S7) | inline
-- [ ] T4 TicketPremium: login, catalogue, CRUD (S9) | inline
-- [ ] T5 TicketPremium: purchase, report, seat lookup (S8, S10, S11) | inline
-- [ ] T6 Usage guide, full suite, independent verification (S1-S12) | inline + odd-verify (high-risk items 2 auth, 4 concurrency)
+- [x] T1 Docker stack, adjustment scripts, three API skeletons (S1, S12) | inline | 8218eda
+- [x] T2 FIFA API (S2, S3, S4) | inline | 0571be4
+- [x] T3 Banco API (S5, S6, S7) | inline | 6cde191
+- [x] T4 TicketPremium: login, catalogue, CRUD (S9) | inline | d41edf9
+- [x] T5 TicketPremium: purchase, report, seat lookup (S8, S10, S11) | inline | d41edf9
+- [x] T6 Usage guide, full suite, independent verification (S1-S12) | inline + odd-verify (high-risk items 2 auth, 4 concurrency) | closing commit
 
-Out of scope here, next features: web, console, desktop and mobile clients; AWS (last, implemented by the user).
+Also delivered: web client (required), console and desktop clients (optional). Not planned: mobile. Pending: AWS (last, implemented by the user).
 
 ## Log
 - L1 2026-12-14, user, verbatim: "Tengo que hacer este proyecto con resfullJava, lee los documentos y crea primero la planificacion."
@@ -33,3 +33,9 @@ Out of scope here, next features: web, console, desktop and mobile clients; AWS 
 - L4 Writers: none delegated; T2 and T3 are independent but T4-T5 depend on both and share conventions, so the parent writes inline. RDD is off (global), so no native review.
 - L5 The reference date applies only to match availability in FIFA. A global shifted clock would go backwards on every restart. Bank movements are seeded relative to the creation date instead.
 - L6 2026-12-14, user, verbatim: "Todo esto va subiendo a este repo https://github.com/Juangranda3424/arquitectura-prueba.git". Authorized credential: the HTTPS GitHub session already configured. Push `main` and the feature branch per finished task, never force.
+- L7 2026-12-14, user, verbatim: "Para las variables de entorno mandame cuales tengo que poner. Es un proyecto que tengo que acabar en 1 hora a lo mucho."
+- L8 2026-12-14, user, verbatim: "solo es web". Mobile client dropped; console and desktop already existed and stay as optional.
+- L9 RED/GREEN observed: FIFA 7 failing then passing, Banco 4, TicketPremium 8, JSON validation errors 1. Final run on a fresh database: 21 HTTP tests and 8 unit tests pass.
+- L10 Outage check: bank frozen during a credit purchase returned 202 PENDIENTE; the retry later left the invoice EMITIDA, the credit ACTIVO and the seat VENDIDO.
+- L11 Independent verification: no double sale and no permission bypass. D1 (validation errors returned as HTML) fixed. D2 (FIFA and Banco without authentication) accepted: ports bound to localhost, documented. D3 (generic conflict code when two invoices race) accepted as harmless.
+- L12 Not verified: a real AWS RDS instance. Teacher approval of REST instead of SOAP is pending. Risk: items 2 and 4 (auth, concurrency), verified independently.

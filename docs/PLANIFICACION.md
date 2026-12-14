@@ -1,5 +1,7 @@
 # Planificación: TicketPremium FIFA 2026 con RESTful Java
 
+> **Estado (14/12/2026):** terminadas las fases 0 a 4 (las tres API y la web). Consola y escritorio también funcionan, pero el alcance quedó en la web; el cliente móvil no se hará. Falta AWS. Para instalar, ver el [README](../README.md).
+
 Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) que se integran mediante servicios REST en Java, más **cuatro clientes** (consola, escritorio, web y móvil). Cada sistema tiene su propia aplicación, su propio puerto y su propia base de datos SQL Server. Se desarrolla con las bases en Docker y, al final, **las bases se migran a la nube en AWS**.
 
 > **Advertencia:** el enunciado exige *"Web Services que utilicen el protocolo SOAP y como herramienta JAVA"*. Este plan usa RESTful Java por decisión del estudiante; conviene tener la aprobación del docente. Ver [decisión D1](#2-decisiones-por-confirmar).
@@ -38,8 +40,8 @@ Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) q
 | Base de datos (desarrollo) | SQL Server 2022 en Docker | Los scripts entregados son T-SQL; la imagen ya está descargada |
 | Base de datos (entrega) | Amazon RDS for SQL Server, una instancia con las tres bases | Mismo motor: se reutilizan los scripts y el código |
 | Cliente de consola | Java con `java.net.http.HttpClient` | Sin dependencias de interfaz |
-| Cliente de escritorio | JavaFX | Permite dibujar el mapa de asientos |
-| Cliente web | Servlets + JSP (MVC), con JavaScript para el mapa SVG | Cumple el patrón MVC exigido y se mantiene en Java |
+| Cliente de escritorio | Java Swing | Viene incluido en el JDK |
+| Cliente web | HTML y JavaScript servidos por Nginx, que consumen la API REST | Cliente independiente del servidor; el CRUD se separa en modelo, servicio y recurso REST |
 | Cliente móvil | Android nativo en Java | El SDK de Android está instalado |
 | Pruebas | JUnit 5, y pruebas de integración contra SQL Server en Docker | |
 
@@ -47,7 +49,7 @@ Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) q
 
 La migración se hace al final, pero estas reglas se aplican desde la fase 0 para que solo cambie la configuración:
 
-- La URL, el usuario y la contraseña de cada base se leen de variables de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`).
+- El servidor, el usuario y la contraseña de cada base se leen de variables de entorno (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
 - Las credenciales nunca se guardan en Git; solo se incluye un archivo `.env.example`.
 - Cada API usa un usuario propio con acceso únicamente a su base, no el administrador.
 - Los scripts de `database/` se pueden ejecutar tanto en Docker como en RDS.
@@ -92,7 +94,7 @@ Los scripts originales se conservan sin cambios. Las correcciones irán en archi
 
 | # | Problema verificado | Consecuencia | Solución |
 |---|---|---|---|
-| P1 | El último partido es el 19/07/2026 y la fecha actual es 14/12/2026 | `FECHA >= hoy` devuelve **cero partidos** | Fecha de referencia configurable (`APP_REFERENCE_DATE`), común a los tres sistemas |
+| P1 | El último partido es el 19/07/2026 y la fecha actual es 14/12/2026 | `FECHA >= hoy` devuelve **cero partidos** | Fecha de referencia configurable (`APP_REFERENCE_DATE`) en FIFA, que decide qué partidos están disponibles |
 | P2 | Ninguna cédula coincide entre los clientes de TicketPremium y los del Banco | **Todo crédito sería rechazado** | Registrar en ambos sistemas los clientes de prueba |
 | P3 | El Banco no tiene cuentas ni movimientos | No se puede evaluar ningún crédito | Agregar cuentas, depósitos y retiros de tres meses |
 | P4 | `Amortizaciones` no guarda interés, capital ni saldo | No se puede mostrar la tabla solicitada | Agregar `InteresPagado`, `CapitalPagado` y `Saldo` |
@@ -130,7 +132,7 @@ La tabla `Asientos` de FIFA recibirá una columna `ReservaId` para identificar a
 | `GET /clientes/{cedula}/monto-maximo` | Monto máximo autorizado |
 | `POST /creditos` | Reevalúa las reglas, aprueba y crea la amortización |
 | `GET /creditos/{codigo}/amortizacion` | Tabla de amortización |
-| `POST /creditos/{codigo}/anulacion` | Revierte un crédito si la venta no pudo completarse |
+| `POST /creditos/anulaciones` | Revierte un crédito si la venta no pudo completarse |
 
 `POST /creditos` recibirá el número de factura como referencia única: repetir la solicitud no creará un segundo crédito.
 
@@ -142,8 +144,8 @@ La tabla `Asientos` de FIFA recibirá una columna `ReservaId` para identificar a
 | Catálogo | `GET /partidos`, `GET /partidos/{codigo}/localidades`, `GET /partidos/{codigo}/asientos` |
 | Compra | `POST /reservas`, `DELETE /reservas/{id}`, `POST /facturas` |
 | Consultas | `GET /mis-compras`, `GET /facturas/{numero}` |
-| Administración (solo `ADMIN`) | CRUD de `/paises`, `/estadios`, `/localidades`, `/partidos-admin` y `/clientes` |
-| Reportes (solo `ADMIN`) | `GET /reportes/ventas/{partido}`, `GET /asientos/{codigo}/ocupante` |
+| Administración (solo `ADMIN`) | CRUD de `/admin/paises`, `/admin/estadios`, `/admin/localidades`, `/admin/partidos` y `/admin/clientes` |
+| Reportes (solo `ADMIN`) | `GET /admin/reportes/ventas/{partido}`, `GET /admin/asientos/{codigo}` |
 
 La factura, el cliente y el ocupante de un asiento solo serán visibles para el administrador. Los demás usuarios verán únicamente el estado del asiento.
 
@@ -185,11 +187,11 @@ El crédito se aprueba si el total de la factura es menor o igual al monto máxi
 1. El usuario selecciona asientos y TicketPremium solicita la reserva a FIFA.
 2. FIFA reserva **todos o ninguno**. Si alguno está ocupado, responde `409`.
 3. El usuario elige la forma de pago e indica los ocupantes.
-4. Si elige crédito, el Banco evalúa, aprueba y genera la amortización.
-5. TicketPremium guarda la factura como `PENDIENTE` y confirma la reserva en FIFA.
+4. TicketPremium guarda la factura como `PENDIENTE`. Si el pago es a crédito, el Banco evalúa, aprueba y genera la amortización.
+5. TicketPremium confirma la reserva en FIFA.
 6. Con la confirmación, la factura pasa a `EMITIDA`.
 
-Si el paso 5 falla, se anulan el crédito y la factura, y se liberan los asientos. Si FIFA no responde, la factura permanece `PENDIENTE` y se reintenta la confirmación antes de anular. Para ello, `Facturas` tendrá las columnas `Estado`, `ReservaId` y `CreditoCodigo`.
+Si el Banco rechaza el crédito, la factura se anula y la reserva sigue vigente para pagar en efectivo. Si FIFA rechaza la confirmación, se anulan el crédito y la factura. Si alguno no responde, la factura permanece `PENDIENTE` y el sistema reintenta cada 30 segundos. Para ello, `Facturas` tendrá las columnas `Estado`, `ReservaId` y `CreditoCodigo`.
 
 ## 6. Fases
 
@@ -231,19 +233,19 @@ Inicio, catálogo de partidos, selección de asientos, carrito y pago, mis compr
 
 ## 8. Lista de requisitos
 
-- [ ] Tres sistemas separados, con tres bases de datos
-- [ ] Servicios FIFA: partidos, localidades y disminución de disponibilidad
-- [ ] Clientes de consola, escritorio, web y móvil
-- [ ] Compra de varios partidos y localidades en una factura con IVA
-- [ ] Reporte de ventas por partido: localidad, vendidos y total recaudado
-- [ ] CRUD con MVC de países, estadios, localidades, partidos y clientes
-- [ ] Pago en efectivo con 12 % de descuento
-- [ ] Crédito directo con sus reglas y tabla de amortización
-- [ ] Mapa del estadio con asientos libres, reservados y comprados
-- [ ] Consulta de factura, cliente y ocupante por asiento
+- [x] Tres sistemas separados, con tres bases de datos
+- [x] Servicios FIFA: partidos, localidades y disminución de disponibilidad
+- [ ] Clientes: web, consola y escritorio listos; móvil fuera de alcance
+- [x] Compra de varios partidos y localidades en una factura con IVA
+- [x] Reporte de ventas por partido: localidad, vendidos y total recaudado
+- [x] CRUD con MVC de países, estadios, localidades, partidos y clientes
+- [x] Pago en efectivo con 12 % de descuento
+- [x] Crédito directo con sus reglas y tabla de amortización
+- [x] Mapa del estadio con asientos libres, reservados y comprados
+- [x] Consulta de factura, cliente y ocupante por asiento
 - [ ] Mashups de los talleres de clase
 - [ ] Bases de datos en AWS (fase final)
 
 ## Siguiente paso
 
-Aprobar este plan y comenzar la fase 0.
+Crear la instancia de AWS y completar las variables `DB_HOST`, `DB_PORT`, `DB_ADMIN_USER` y `DB_ADMIN_PASSWORD`.
