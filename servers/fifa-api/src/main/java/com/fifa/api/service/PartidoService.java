@@ -49,10 +49,12 @@ public class PartidoService {
         partido.setEstadioCodigo(solicitud.estadioCodigo);
         copiar(solicitud, partido);
         partidos.guardar(partido);
+        partidos.sincronizar();
         int indice = 1;
         for (SolicitudPartido.Localidad l : solicitud.localidades) {
             crearLocalidad(partido.getCodigo(), indice++, l);
         }
+        partidos.sincronizar();
         return partidos.asientos(partido.getCodigo(), calendario.limiteReserva());
     }
 
@@ -64,6 +66,7 @@ public class PartidoService {
         localidad.setCapacidad(datos.capacidad);
         localidad.setPrecioBase(datos.precio);
         partidos.guardar(localidad);
+        partidos.sincronizar();
         for (int f = 0; f < datos.filas; f++) {
             String fila = String.valueOf((char) ('A' + f));
             for (int n = 1; n <= datos.asientosPorFila; n++) {

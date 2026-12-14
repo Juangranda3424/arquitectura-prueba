@@ -53,6 +53,11 @@ public class PartidoRepository {
         em.persist(entidad);
     }
 
+    /** Writes a parent row before its children are saved; JPA does not know about the foreign keys. */
+    public void sincronizar() {
+        em.flush();
+    }
+
     public void eliminar(Partido partido) {
         em.remove(partido); // localities and seats go with it (ON DELETE CASCADE)
     }
