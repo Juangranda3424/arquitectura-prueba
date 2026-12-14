@@ -67,6 +67,8 @@ class TicketTest {
         JsonObject partido = Api.TICKET.get("/partidos").lista().getJsonObject(0);
         assertEquals("PAR-033", partido.getString("codigo"));
         assertEquals("NRG Stadium", partido.getString("estadio"));
+        assertEquals("2026-12-26T12:00:00", admin().get("/admin/partidos/PAR-033").objeto().getString("fechaHora"));
+        assertEquals("2027-01-24T20:00:00", admin().get("/admin/partidos/PAR-104").objeto().getString("fechaHora"));
         assertEquals(5, Api.TICKET.get("/partidos/PAR-045/localidades").lista().size());
         assertEquals(230, Api.TICKET.get("/partidos/PAR-045/asientos").lista().size());
     }
@@ -85,7 +87,7 @@ class TicketTest {
         assertEquals(201, admin.post("/admin/localidades",
                 "{\"codigo\":\"L-900-1\",\"descripcion\":\"General\",\"capacidad\":500,\"precioBase\":20.00,\"estadioCodigo\":\"EST-900\"}").status());
 
-        String partido = "{\"codigo\":\"PAR-900\",\"equipoLocal\":\"A\",\"equipoVisitante\":\"%s\",\"fechaHora\":\"2026-08-01T18:00:00\",\"estadioCodigo\":\"EST-900\"}";
+        String partido = "{\"codigo\":\"PAR-900\",\"equipoLocal\":\"A\",\"equipoVisitante\":\"%s\",\"fechaHora\":\"2027-03-01T18:00:00\",\"estadioCodigo\":\"EST-900\"}";
         var alta = admin.post("/admin/partidos", partido.formatted("B"));
         assertEquals(201, alta.status(), alta.texto());
         assertEquals(70, Api.FIFA.get("/partidos/PAR-900/asientos").lista().size());

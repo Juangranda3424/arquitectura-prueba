@@ -90,7 +90,7 @@ Los scripts originales se conservan sin cambios. Las correcciones irán en archi
 
 | # | Problema verificado | Consecuencia | Solución |
 |---|---|---|---|
-| P1 | El último partido es el 19/07/2026 y la fecha actual es 14/12/2026 | `FECHA >= hoy` devuelve **cero partidos** | Fecha de referencia configurable (`APP_REFERENCE_DATE`) en FIFA, que decide qué partidos están disponibles |
+| P1 | El último partido es el 19/07/2026 y la fecha actual es 14/12/2026 | `FECHA >= hoy` devuelve **cero partidos** | Migración que corre los partidos 27 semanas, al período 17/12/2026 – 24/01/2027 |
 | P2 | Ninguna cédula coincide entre los clientes de TicketPremium y los del Banco | **Todo crédito sería rechazado** | Registrar en ambos sistemas los clientes de prueba |
 | P3 | El Banco no tiene cuentas ni movimientos | No se puede evaluar ningún crédito | Agregar cuentas, depósitos y retiros de tres meses |
 | P4 | `Amortizaciones` no guarda interés, capital ni saldo | No se puede mostrar la tabla solicitada | Agregar `InteresPagado`, `CapitalPagado` y `Saldo` |

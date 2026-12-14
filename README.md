@@ -51,7 +51,6 @@ Por Wi-Fi no hace falta `adb reverse`: en la app, menú **Servidor**, escriba `h
 |---|---|
 | `MSSQL_SA_PASSWORD` | Administrador del SQL Server local |
 | `FIFA_DB_PASSWORD`, `BANCO_DB_PASSWORD`, `TICKET_DB_PASSWORD` | Usuario de cada API, con acceso solo a su base |
-| `APP_REFERENCE_DATE` | Fecha que FIFA considera "hoy". Vacía: fecha real (los partidos ya se jugaron) |
 | `TZ` | Zona horaria |
 | `SQL_PORT`, `TICKET_PORT`, `FIFA_PORT`, `BANCO_PORT`, `WEB_PORT` | Puertos locales |
 | `DB_HOST`, `DB_PORT`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD` | Solo para AWS |
@@ -90,6 +89,12 @@ Para ver cada motivo de rechazo: `GET http://localhost:8082/api/v1/clientes/{ced
 Las API de FIFA y Banco no piden autenticación: son de uso interno y sus puertos solo se abren en `localhost`. No los exponga a Internet.
 
 Las rutas privadas de TicketPremium usan la cabecera `Authorization: Bearer <token>`, con el token de `POST /auth/login`.
+
+## Fechas de los partidos
+
+Los datos originales iban del 11/06/2026 al 19/07/2026. `database/migrations/02_current_dates.sql` los corre 27 semanas en las bases de FIFA y TicketPremium: ahora van del **17/12/2026 al 24/01/2027**, con los mismos días de la semana y horarios. FIFA usa la fecha real, así que un partido deja de mostrarse al día siguiente de jugarse.
+
+`APP_REFERENCE_DATE` ya no se lee del `.env`; si la línea sigue ahí, no tiene efecto.
 
 ## Mashups
 

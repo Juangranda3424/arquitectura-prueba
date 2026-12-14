@@ -4,7 +4,7 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 
 ## Specs
 - **S1 Separation.** Three independent systems, each with its own REST API and database. "Se debe evidenciar que el sistema de TICKET PREMIUM y el de la Federación de Fútbol son dos diferentes sistemas." No system reads another system's database. REST in Java (user decision, instead of the brief's SOAP).
-- **S2 FIFA matches.** "FECHA mayor o igual que la fecha actual." The date used as "today" is configurable (seed matches ended 2026-07-19).
+- **S2 FIFA matches.** "FECHA mayor o igual que la fecha actual." "Today" is the real date; the seed matches are moved 27 weeks ahead (2026-12-17 to 2027-01-24). Only the tests set another date.
 - **S3 FIFA localities.** "Solo se deberán desplegar las localidades cuya DISPONIBILIDAD sea mayor a cero. Este web service debe recibir como parámetro el código del partido". Includes price. Availability = number of sellable seats.
 - **S4 FIFA decrement.** "Web Service que decrementa el valor de la DISPONIBILIDAD. Este Web Service será invocado cuando el cliente compre un boleto de determinada localidad." Reservation is all-or-nothing, lasts 10 minutes, a seat is never sold twice.
 - **S5 Credit eligibility.** Customer exists and is active; "al menos posea una transacción de depósito en el último mes"; "no sea menor de 25 años si género es masculino"; "actualmente no tenga un crédito activo en el banco".
@@ -25,6 +25,7 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 - [x] T5 TicketPremium: purchase, report, seat lookup (S8, S10, S11) | inline | d41edf9
 - [x] T6 Usage guide, full suite, independent verification (S1-S12) | inline + odd-verify (high-risk items 2 auth, 4 concurrency) | closing commit
 - [x] T7 Mashups: currency, QR tickets, map and routes (S13) | inline | commit "feat: add workshop mashups"
+- [x] T8 Current match dates in both databases, real date in the compose file (S2) | inline | commit "fix: move matches to current dates"
 
 Also delivered: web client, the only client in scope. Pending: AWS (last, implemented by the user).
 
@@ -45,3 +46,5 @@ Also delivered: web client, the only client in scope. Pending: AWS (last, implem
 - L14 2026-12-14, user: gave the workshop "TALLER MASHUP EUREKABANK JAVA_MySQL.docx" ("aqui esta el taller") as the missing mashup definition.
 - L15 T7 RED 3 failing, GREEN 24 HTTP tests on a new database. Migration applied over a database with invoices and repeated without effect. Browser check: two alternative routes compared, no-route message from Ecuador, conversion to MXN, QR shown, camera opened with a simulated device. Not checked: scanning a printed QR with a real camera.
 - L16 Adaptation: the workshop uses QR to pay shops; here it identifies tickets, because the brief allows only cash and direct credit. Risk: item 1 (adds columns to existing tables; additive and repeatable).
+- L17 2026-12-14, user, verbatim: "Las fechas de la BD deben ser actuales, actualizalo" and "actualiza la data y el compose". Replaces L5: no reference date in normal use.
+- L18 Risk: item 1 (changes stored match dates). Checked: repeated run changes nothing, both databases match, matches created by an administrator are not touched.

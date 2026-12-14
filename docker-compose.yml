@@ -55,7 +55,8 @@ services:
       DB_TRUST_CERTIFICATE: "true"
       DB_USER: fifa_app
       DB_PASSWORD: ${FIFA_DB_PASSWORD}
-      APP_REFERENCE_DATE: ${APP_REFERENCE_DATE:-}
+      # Empty: the real date. Only the automated tests set it.
+      APP_REFERENCE_DATE: ${FIFA_REFERENCE_DATE:-}
       TZ: ${TZ:-America/Guayaquil}
     ports: ["127.0.0.1:${FIFA_PORT:-8081}:8080"]
 

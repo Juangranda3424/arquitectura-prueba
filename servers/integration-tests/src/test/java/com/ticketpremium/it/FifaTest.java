@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-/** The stack runs with APP_REFERENCE_DATE=2026-06-20. Each test uses its own match. */
+/** The stack runs with APP_REFERENCE_DATE=2026-12-26. Each test uses its own match. */
 class FifaTest {
 
     static String reserva(String... asientos) {
@@ -30,8 +30,9 @@ class FifaTest {
     @Test
     void soloListaPartidosDesdeLaFechaActual() {
         var partidos = Api.FIFA.get("/partidos/disponibles").lista().getValuesAs(JsonObject.class);
-        assertTrue(partidos.stream().allMatch(p -> p.getString("fechaHora").compareTo("2026-06-20") >= 0));
+        assertTrue(partidos.stream().allMatch(p -> p.getString("fechaHora").compareTo("2026-12-26") >= 0));
         assertEquals("PAR-033", partidos.get(0).getString("codigo"));
+        assertEquals("2026-12-26T12:00:00", partidos.get(0).getString("fechaHora"));
         assertTrue(partidos.stream().anyMatch(p -> p.getString("equipoLocal").equals("Panamá")));
     }
 
