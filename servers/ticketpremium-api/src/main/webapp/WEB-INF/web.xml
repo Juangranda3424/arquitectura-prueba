@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.0">
+  <display-name>ticketpremium-api</display-name>
+  <data-source>
+    <name>java:app/jdbc/ticket</name>
+    <class-name>com.microsoft.sqlserver.jdbc.SQLServerDataSource</class-name>
+    <server-name>${ENV=DB_HOST}</server-name>
+    <database-name>${ENV=DB_NAME}</database-name>
+    <user>${ENV=DB_USER}</user>
+    <password>${ENV=DB_PASSWORD}</password>
+    <property>
+      <name>portNumber</name>
+      <value>${ENV=DB_PORT}</value>
+    </property>
+    <property>
+      <name>trustServerCertificate</name>
+      <value>${ENV=DB_TRUST_CERTIFICATE}</value>
+    </property>
+    <initial-pool-size>1</initial-pool-size>
+    <max-pool-size>10</max-pool-size>
+    <min-pool-size>1</min-pool-size>
+  </data-source>
+</web-app>

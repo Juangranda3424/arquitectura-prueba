@@ -1,0 +1,95 @@
+name: ticketpremium
+
+x-api: &api
+  build: &api-build
+    context: ./servers/fifa-api
+  restart: unless-stopped
+  mem_limit: 768m
+  depends_on:
+    db-init:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/v1/estado"]
+    interval: 3s
+    timeout: 5s
+    retries: 30
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Create .env from .env.example}
+      MSSQL_MEMORY_LIMIT_MB: 1536
+      TZ: ${TZ:-America/Guayaquil}
+    ports: ["127.0.0.1:${SQL_PORT:-14330}:1433"]
+    volumes: ["sqldata:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    entrypoint: ["/bin/bash", "/database/init.sh"]
+    environment:
+      DB_HOST: sqlserver
+      DB_ADMIN_USER: sa
+      DB_ADMIN_PASSWORD: ${MSSQL_SA_PASSWORD}
+      FIFA_DB_PASSWORD: ${FIFA_DB_PASSWORD:?}
+      BANCO_DB_PASSWORD: ${BANCO_DB_PASSWORD:?}
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD:?}
+    volumes: ["./database:/database:ro"]
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  fifa-api:
+    <<: *api
+    environment:
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      DB_NAME: FifaDB
+      DB_TRUST_CERTIFICATE: "true"
+      DB_USER: fifa_app
+      DB_PASSWORD: ${FIFA_DB_PASSWORD}
+      APP_REFERENCE_DATE: ${APP_REFERENCE_DATE:-}
+      TZ: ${TZ:-America/Guayaquil}
+    ports: ["127.0.0.1:${FIFA_PORT:-8081}:8080"]
+
+  banco-api:
+    <<: *api
+    build:
+      <<: *api-build
+      context: ./servers/banco-api
+    environment:
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      DB_NAME: BancoDB
+      DB_TRUST_CERTIFICATE: "true"
+      DB_USER: banco_app
+      DB_PASSWORD: ${BANCO_DB_PASSWORD}
+      TZ: ${TZ:-America/Guayaquil}
+    ports: ["127.0.0.1:${BANCO_PORT:-8082}:8080"]
+
+  ticketpremium-api:
+    <<: *api
+    build:
+      <<: *api-build
+      context: ./servers/ticketpremium-api
+    environment:
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      DB_NAME: TicketPremiumDB
+      DB_TRUST_CERTIFICATE: "true"
+      DB_USER: ticket_app
+      DB_PASSWORD: ${TICKET_DB_PASSWORD}
+      FIFA_API_URL: http://fifa-api:8080/api/v1
+      BANCO_API_URL: http://banco-api:8080/api/v1
+      TZ: ${TZ:-America/Guayaquil}
+    ports: ["${TICKET_PORT:-8080}:8080"]
+
+volumes:
+  sqldata:
