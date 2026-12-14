@@ -24,7 +24,7 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 - [x] T5 TicketPremium: purchase, report, seat lookup (S8, S10, S11) | inline | d41edf9
 - [x] T6 Usage guide, full suite, independent verification (S1-S12) | inline + odd-verify (high-risk items 2 auth, 4 concurrency) | closing commit
 
-Also delivered: web client (required), console and desktop clients (optional). Not planned: mobile. Pending: AWS (last, implemented by the user).
+Also delivered: web client, the only client in scope. Pending: AWS (last, implemented by the user).
 
 ## Log
 - L1 2026-12-14, user, verbatim: "Tengo que hacer este proyecto con resfullJava, lee los documentos y crea primero la planificacion."
@@ -39,3 +39,4 @@ Also delivered: web client (required), console and desktop clients (optional). N
 - L10 Outage check: bank frozen during a credit purchase returned 202 PENDIENTE; the retry later left the invoice EMITIDA, the credit ACTIVO and the seat VENDIDO.
 - L11 Independent verification: no double sale and no permission bypass. D1 (validation errors returned as HTML) fixed. D2 (FIFA and Banco without authentication) accepted: ports bound to localhost, documented. D3 (generic conflict code when two invoices race) accepted as harmless.
 - L12 Not verified: a real AWS RDS instance. Teacher approval of REST instead of SOAP is pending. Risk: items 2 and 4 (auth, concurrency), verified independently.
+- L13 2026-12-14, user, verbatim: "Borra todo lo que no sea para la WEB. creo que estabas hacieno escritorio y movil, solo necesito la funcionalidad web". Console and desktop clients deleted (last present in commit 47fffa7); mobile never existed. The three APIs stay because the web client needs them.

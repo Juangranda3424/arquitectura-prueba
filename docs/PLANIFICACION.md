@@ -1,16 +1,15 @@
 # Planificación: TicketPremium FIFA 2026 con RESTful Java
 
-> **Estado (14/12/2026):** terminadas las fases 0 a 4 (las tres API y la web). Consola y escritorio también funcionan, pero el alcance quedó en la web; el cliente móvil no se hará. Falta AWS. Para instalar, ver el [README](../README.md).
+> **Estado (14/12/2026):** terminadas las fases 0 a 4 (las tres API y la web). El único cliente es la web, por decisión del estudiante. Falta AWS. Para instalar, ver el [README](../README.md).
 
-Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) que se integran mediante servicios REST en Java, más **cuatro clientes** (consola, escritorio, web y móvil). Cada sistema tiene su propia aplicación, su propio puerto y su propia base de datos SQL Server. Se desarrolla con las bases en Docker y, al final, **las bases se migran a la nube en AWS**.
+Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) que se integran mediante servicios REST en Java, más un **cliente web**. Cada sistema tiene su propia aplicación, su propio puerto y su propia base de datos SQL Server. Se desarrolla con las bases en Docker y, al final, **las bases se migran a la nube en AWS**.
 
 > **Advertencia:** el enunciado exige *"Web Services que utilicen el protocolo SOAP y como herramienta JAVA"*. Este plan usa RESTful Java por decisión del estudiante; conviene tener la aprobación del docente. Ver [decisión D1](#2-decisiones-por-confirmar).
 
 ## 1. Arquitectura
 
 ```text
- Consola   Escritorio   Web (MVC)   Móvil
-    └──────────┴─────┬─────┴──────────┘
+                Cliente web
                      │ REST/JSON
              ┌───────▼────────┐
              │ TicketPremium  │──► TicketPremiumDB
@@ -27,7 +26,7 @@ Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) q
 **Reglas de la arquitectura**
 
 - Ningún sistema lee la base de datos de otro. Toda integración pasa por REST.
-- Los clientes solo hablan con TicketPremium, que a su vez consulta a FIFA y al Banco.
+- La web solo habla con TicketPremium, que a su vez consulta a FIFA y al Banco.
 - FIFA es la autoridad sobre partidos disponibles, precios y estado de los asientos. TicketPremium es la autoridad sobre clientes y facturas.
 
 ### Tecnologías propuestas
@@ -39,10 +38,7 @@ Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) q
 | Lenguaje | Java 17 (`maven.compiler.release=17`) | Coincide con el servidor; se compila con el JDK 25 instalado |
 | Base de datos (desarrollo) | SQL Server 2022 en Docker | Los scripts entregados son T-SQL; la imagen ya está descargada |
 | Base de datos (entrega) | Amazon RDS for SQL Server, una instancia con las tres bases | Mismo motor: se reutilizan los scripts y el código |
-| Cliente de consola | Java con `java.net.http.HttpClient` | Sin dependencias de interfaz |
-| Cliente de escritorio | Java Swing | Viene incluido en el JDK |
 | Cliente web | HTML y JavaScript servidos por Nginx, que consumen la API REST | Cliente independiente del servidor; el CRUD se separa en modelo, servicio y recurso REST |
-| Cliente móvil | Android nativo en Java | El SDK de Android está instalado |
 | Pruebas | JUnit 5, y pruebas de integración contra SQL Server en Docker | |
 
 ### Preparación para AWS desde el inicio
@@ -66,10 +62,7 @@ PruebaJuan/
 │   ├── banco-api/
 │   └── ticketpremium-api/
 └── clients/
-    ├── console/
-    ├── desktop/
-    ├── web/
-    └── mobile/
+    └── web/
 ```
 
 Cada API se organiza en las capas `resource` (REST), `service` (reglas de negocio), `repository` (JPA), `model` y `dto`. TicketPremium agrega `client`, con los consumidores REST de FIFA y del Banco.
@@ -204,13 +197,10 @@ Cada fase termina con algo que se puede demostrar.
 | 2. Banco | Elegibilidad, monto máximo, crédito y amortización | Pasan el caso de 450,00 y un caso de rechazo por cada regla |
 | 3. TicketPremium | Sesión, CRUD, compra, factura y reporte | Se compra en efectivo y a crédito, y cada fallo revierte la operación |
 | 4. Web | Pantallas de las capturas, mapa SVG, administración y mashups | Se completa una compra desde el navegador |
-| 5. Consola | Partidos, localidades y compra | Se completa una compra desde la terminal |
-| 6. Escritorio | Las mismas funciones con mapa de asientos | Se completa una compra desde JavaFX |
-| 7. Móvil | Las mismas funciones en Android | Se completa una compra desde el emulador |
-| 8. AWS | Instancia RDS, red y usuarios, carga de scripts y cambio de variables de entorno | Las tres API funcionan contra RDS sin cambios de código |
-| 9. Cierre | Prueba integral contra AWS, guía de instalación y guion de demostración | Otra persona levanta el proyecto siguiendo la guía |
+| 5. AWS | Instancia RDS, red y usuarios, carga de scripts y cambio de variables de entorno | Las tres API funcionan contra RDS sin cambios de código |
+| 6. Cierre | Prueba integral contra AWS, guía de instalación y guion de demostración | Otra persona levanta el proyecto siguiendo la guía |
 
-**Orden:** las fases 1 y 2 son independientes entre sí; la 3 depende de ambas; las fases 4 a 7 dependen de la 3; AWS se implementa al final, en la fase 8. Si el tiempo es limitado, la web tiene prioridad porque concentra más requisitos: CRUD, reporte, mapa y mashups.
+**Orden:** las fases 1 y 2 son independientes entre sí; la 3 depende de ambas, la 4 depende de la 3 y AWS se implementa al final.
 
 ### Pantallas web
 
@@ -223,8 +213,7 @@ Inicio, catálogo de partidos, selección de asientos, carrito y pago, mis compr
 | Que no se acepte REST en lugar de SOAP | Consultar al docente cuanto antes. La lógica en `service` permitiría cambiar la capa de exposición |
 | Venta doble de un asiento | Actualización condicionada al estado `LIBRE`, índice único y prueba de concurrencia |
 | Fallo entre sistemas durante la compra | Estado `PENDIENTE`, reintentos y anulación |
-| Memoria limitada (15 GB) con cuatro contenedores y el emulador | Payara Micro, límites de memoria y un dispositivo físico si es necesario |
-| Incompatibilidad de las herramientas de Android con JDK 25 | Usar el JDK incluido en Android Studio o instalar JDK 17 |
+| Memoria limitada (15 GB) con varios contenedores | Payara Micro y límites de memoria |
 | Costos inesperados en AWS | Revisar el precio de la instancia antes de crearla, configurar una alerta de presupuesto y eliminarla después de la entrega |
 | Base de datos expuesta a Internet | Permitir el puerto 1433 solo desde la IP autorizada y exigir conexión cifrada |
 | Mayor latencia con la base en la nube | Evitar consultas repetidas por asiento y usar un pool de conexiones |
@@ -235,7 +224,7 @@ Inicio, catálogo de partidos, selección de asientos, carrito y pago, mis compr
 
 - [x] Tres sistemas separados, con tres bases de datos
 - [x] Servicios FIFA: partidos, localidades y disminución de disponibilidad
-- [ ] Clientes: web, consola y escritorio listos; móvil fuera de alcance
+- [x] Cliente web
 - [x] Compra de varios partidos y localidades en una factura con IVA
 - [x] Reporte de ventas por partido: localidad, vendidos y total recaudado
 - [x] CRUD con MVC de países, estadios, localidades, partidos y clientes

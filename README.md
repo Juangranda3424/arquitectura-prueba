@@ -21,8 +21,6 @@ docker compose up -d --build --wait fifa-api banco-api ticketpremium-api web
 
 La primera vez tarda alrededor de un minuto mientras se crean las bases.
 
-Clientes opcionales: `mvn -q -f clients/console/pom.xml compile exec:java` y `mvn -q -f clients/desktop/pom.xml compile exec:java`
-
 ## Variables de entorno (`.env`)
 
 | Variable | Uso |
