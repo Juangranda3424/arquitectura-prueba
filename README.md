@@ -58,11 +58,28 @@ Para ver cada motivo de rechazo: `GET http://localhost:8082/api/v1/clientes/{ced
 | Compra | TicketPremium `POST /reservas` y `POST /facturas` |
 | Reporte de ventas | TicketPremium `GET /admin/reportes/ventas/{partido}` |
 | Factura, cliente y ocupante de un asiento | TicketPremium `GET /admin/asientos/{codigo}` |
+| Conversión de moneda | TicketPremium `GET /conversion?importe=100&origen=USD&destino=MXN` |
+| QR de una entrada y su lectura | TicketPremium `GET /facturas/{numero}/entradas/{asiento}/qr` y `GET /admin/entradas/{codigo}` |
+| Estadios con coordenadas | TicketPremium `GET /estadios` |
 | CRUD | TicketPremium `/admin/paises`, `/estadios`, `/localidades`, `/partidos`, `/clientes` |
 
 Las API de FIFA y Banco no piden autenticación: son de uso interno y sus puertos solo se abren en `localhost`. No los exponga a Internet.
 
 Las rutas privadas de TicketPremium usan la cabecera `Authorization: Bearer <token>`, con el token de `POST /auth/login`.
+
+## Mashups
+
+Adaptan al proyecto los tres mashups del taller de EurekaBank. Necesitan conexión a Internet.
+
+| Mashup del taller | En TicketPremium | Servicios externos |
+|---|---|---|
+| Conversión monetaria | Total del carrito y de la factura en pesos mexicanos, dólares canadienses o euros | Frankfurter, consultado desde Java |
+| Códigos QR | Una entrada con QR por asiento; el administrador la lee en "Leer QR" y ve la factura, el comprador y el ocupante | ZXing en Java y `html5-qrcode` para la cámara |
+| Mapa y mejor ruta | "Cómo llegar": ubicación actual o punto marcado, rutas alternativas, más rápida o más corta, e instrucciones | Leaflet, OpenStreetMap y OSRM |
+
+- El QR identifica la entrada; no es un medio de pago, porque el enunciado solo admite efectivo y crédito directo.
+- Desde Ecuador no hay ruta en auto hasta los estadios: para la demostración, marque en el mapa un punto cercano al estadio.
+- La cámara y la ubicación solo funcionan en `localhost` o con HTTPS.
 
 ## Pruebas
 

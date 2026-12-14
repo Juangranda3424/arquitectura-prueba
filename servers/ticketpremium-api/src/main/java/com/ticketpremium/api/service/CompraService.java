@@ -122,6 +122,7 @@ public class CompraService {
             d.setOcupanteCedula(ocupante.cedula);
             d.setOcupanteNombre(ocupante.nombre);
             d.setVigente(true);
+            d.setCodigoQr(UUID.randomUUID().toString());
             return d;
         }).toList();
     }

@@ -44,4 +44,11 @@ public class ConsultaAdminResource {
     public OcupacionDto ocupacion(@PathParam("codigo") String codigo) {
         return facturas.ocupacion(codigo).orElseThrow(() -> ApiException.noEncontrado("El asiento no ha sido vendido"));
     }
+
+    /** Reads the QR of a ticket. */
+    @GET
+    @Path("/entradas/{codigo}")
+    public OcupacionDto entrada(@PathParam("codigo") String codigo) {
+        return facturas.ocupacionPorQr(codigo).orElseThrow(() -> ApiException.noEncontrado("La entrada no es válida"));
+    }
 }

@@ -1,19 +1,13 @@
-import { api, sesion } from './api.js';
+import { api, imagen, sesion } from './api.js';
+import { mapa } from './mapa.js';
+import { detenerLector, lector } from './lector.js';
 
 const $ = (selector, base = document) => base.querySelector(selector);
 const vista = $('#vista');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const dinero = (n) => Number(n).toLocaleString('es-EC', { style: 'currency', currency: 'USD' });
+const dinero = (n) => (Number(n) || 0).toLocaleString('es-EC', { style: 'currency', currency: 'USD' });
 const fecha = (f) => new Date(f).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
 const ruta = (v) => encodeURIComponent(v);
-
-// Stadium coordinates for the map mashup, by stadium code.
-const SEDES = {
-  'EST-001': [40.8135, -74.0745], 'EST-002': [32.7473, -97.0945], 'EST-003': [39.0489, -94.4839], 'EST-004': [29.6847, -95.4107],
-  'EST-005': [33.7554, -84.4009], 'EST-006': [33.9535, -118.3392], 'EST-007': [39.9008, -75.1675], 'EST-008': [47.5952, -122.3316],
-  'EST-009': [37.403, -121.97], 'EST-010': [42.0909, -71.2643], 'EST-011': [25.958, -80.2389], 'EST-012': [19.3029, -99.1505],
-  'EST-013': [25.6692, -100.2444], 'EST-014': [20.6819, -103.4626], 'EST-015': [49.2768, -123.112], 'EST-016': [43.6332, -79.4186],
-};
 
 const carrito = {
   get items() { return JSON.parse(sessionStorage.getItem('carrito') || '[]'); },
@@ -34,10 +28,25 @@ async function ejecutar(boton, accion) {
   try { await accion(); } catch (e) { avisar(e.message, true); menu(); } finally { if (boton) boton.disabled = false; }
 }
 
+/** Shows a USD amount in the currency the user picks, with rates from an external service. */
+function conversor(contenedor, importe) {
+  contenedor.innerHTML = `<label for="moneda">Ver el total en otra moneda</label><select id="moneda"><option value="">Dólar estadounidense</option><option value="MXN">Peso mexicano</option><option value="CAD">Dólar canadiense</option><option value="EUR">Euro</option></select><p id="convertido" aria-live="polite"></p>`;
+  const convertir = async () => {
+    const moneda = $('#moneda').value;
+    $('#convertido').textContent = '';
+    if (!moneda) return;
+    const c = await api('GET', `/conversion?importe=${importe().toFixed(2)}&origen=USD&destino=${moneda}`);
+    if ($('#moneda')?.value !== moneda) return;
+    $('#convertido').innerHTML = `<b>${c.resultado.toLocaleString('es-EC', { style: 'currency', currency: moneda, currencyDisplay: 'code' })}</b><br><span class="suave">Tasa ${c.tasa}, de Frankfurter. Valor referencial: se cobra en dólares.</span>`;
+  };
+  $('#moneda').onchange = () => ejecutar(null, convertir);
+  return () => ejecutar(null, convertir);
+}
+
 function menu() {
-  const enlaces = [['#/partidos', 'Partidos'], ['#/mapa', 'Mapa de sedes'], ['#/carrito', `Carrito (${carrito.items.length})`]];
+  const enlaces = [['#/partidos', 'Partidos'], ['#/mapa', 'Cómo llegar'], ['#/carrito', `Carrito (${carrito.items.length})`]];
   if (sesion.datos) enlaces.push(['#/compras', 'Mis compras']);
-  if (sesion.esAdmin) enlaces.push(['#/admin/partidos', 'Administración'], ['#/reporte', 'Ventas'], ['#/asiento', 'Asientos']);
+  if (sesion.esAdmin) enlaces.push(['#/admin/partidos', 'Administración'], ['#/reporte', 'Ventas'], ['#/asiento', 'Asientos'], ['#/lector', 'Leer QR']);
   $('#menu').innerHTML = enlaces.map(([h, t]) => `<a href="${h}" ${location.hash === h ? 'aria-current="page"' : ''}>${t}</a>`).join('');
   const c = sesion.datos?.cliente;
   $('#usuario').innerHTML = c ? `<span class="oro">${esc(c.nombre)} (${esc(c.rol)})</span> <button class="sec" id="salir">Cerrar sesión</button>`
@@ -63,21 +72,6 @@ async function partidos(estadio) {
   };
   $('#buscar').oninput = pintar;
   pintar();
-}
-
-async function mapa() {
-  const lista = await api('GET', '/partidos');
-  vista.innerHTML = '<h1>Mapa de sedes</h1><p class="suave">Elija un estadio para ver sus partidos.</p><div id="mapa"></div>';
-  if (!window.L) throw new Error('No se pudo cargar el mapa; revise la conexión a Internet');
-  const m = L.map('mapa').setView([36, -98], 4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(m);
-  for (const [codigo, punto] of Object.entries(SEDES)) {
-    const suyos = lista.filter((p) => p.estadioCodigo === codigo);
-    if (suyos.length) {
-      L.marker(punto, { alt: suyos[0].estadio }).addTo(m)
-        .bindPopup(`<b>${esc(suyos[0].estadio)}</b><br>${esc(suyos[0].ciudad)}<br><a href="#/partidos/${codigo}">${suyos.length} partidos</a>`);
-    }
-  }
 }
 
 async function partido(codigo) {
@@ -129,13 +123,17 @@ function verCarrito() {
     ${items.map((i, n) => `<fieldset class="panel"><legend class="oro">${esc(i.titulo)}</legend><p>${esc(i.localidad)} · fila ${esc(i.fila)}, asiento ${i.numero} · <b>${dinero(i.precio)}</b> <button type="button" class="sec" data-quitar="${esc(i.codigo)}">Quitar</button></p>
       <label for="oc${n}">Cédula del ocupante</label><input id="oc${n}" maxlength="20" value="${esc(c.cedula)}" required><label for="on${n}">Nombre del ocupante</label><input id="on${n}" maxlength="200" value="${esc(`${c.nombre} ${c.apellido}`)}" required></fieldset>`).join('')}</div>
     <aside class="panel"><h2>Total a pagar</h2><label for="pago">Forma de pago</label><select id="pago"><option value="EFECTIVO">Efectivo (12 % de descuento)</option><option value="CREDITO_DIRECTO">Crédito directo</option></select>
-      <div id="zonaPlazo" hidden><label for="plazo">Plazo en meses (3 a 18)</label><input id="plazo" type="number" min="3" max="18" value="6"></div><table id="totales"></table><br><button>Pagar ahora</button></aside></form>`;
+      <div id="zonaPlazo" hidden><label for="plazo">Plazo en meses (3 a 18)</label><input id="plazo" type="number" min="3" max="18" value="6"></div><table id="totales"></table><div id="conversor"></div><br><button>Pagar ahora</button></aside></form>`;
   const efectivo = () => $('#pago').value === 'EFECTIVO';
+  let total = 0;
+  const convertir = conversor($('#conversor'), () => total);
   const pintar = () => {
     // Preview only; the server calculates the invoice.
     const sub = items.reduce((t, i) => t + i.precio, 0); const desc = efectivo() ? sub * 0.12 : 0; const iva = (sub - desc) * 0.15;
     $('#zonaPlazo').hidden = efectivo(); $('#plazo').disabled = efectivo();
     $('#totales').innerHTML = [['Subtotal', sub], ['Descuento (12 %)', -desc], ['IVA (15 %)', iva], ['Total', sub - desc + iva]].map(([t, v]) => `<tr><td>${t}</td><td class="num">${dinero(v)}</td></tr>`).join('');
+    total = sub - desc + iva;
+    convertir();
   };
   $('#pago').onchange = pintar; pintar();
   vista.querySelectorAll('[data-quitar]').forEach((b) => { b.onclick = () => { carrito.items = carrito.items.filter((i) => i.codigo !== b.dataset.quitar); verCarrito(); }; });
@@ -169,8 +167,17 @@ async function factura(numero) {
   const cuotas = f.creditoCodigo ? await api('GET', `/facturas/${ruta(numero)}/amortizacion`) : [];
   vista.innerHTML = `<h1>Factura</h1><p class="oro">${esc(f.numero)}</p><p class="suave">${fecha(f.fecha)} · Cliente ${esc(f.clienteCedula)} · ${esc(f.estado)} · ${f.metodoPago === 'EFECTIVO' ? 'Efectivo' : `Crédito directo a ${f.plazoMeses} meses`}</p>
     <div class="panel tabla"><table><tr><th>Partido</th><th>Localidad</th><th>Asiento</th><th>Ocupante</th><th class="num">Precio</th></tr>${f.detalles.map((d) => `<tr><td>${esc(d.equipoLocal)} vs ${esc(d.equipoVisitante)}<br><span class="suave">${esc(d.estadio)}, ${fecha(d.fechaHora)}</span></td><td>${esc(d.localidad)}</td><td>${esc(d.fila)}${d.numero}</td><td>${esc(d.ocupanteNombre)}<br><span class="suave">${esc(d.ocupanteCedula)}</span></td><td class="num">${dinero(d.precio)}</td></tr>`).join('')}
-    ${[['Subtotal', f.subtotal], ['Descuento', -f.descuento], ['IVA', f.iva], ['Total', f.total]].map(([t, v]) => `<tr><td colspan="4" class="derecha">${t}</td><td class="num"><b>${dinero(v)}</b></td></tr>`).join('')}</table></div>
+    ${[['Subtotal', f.subtotal], ['Descuento', -f.descuento], ['IVA', f.iva], ['Total', f.total]].map(([t, v]) => `<tr><td colspan="4" class="derecha">${t}</td><td class="num"><b>${dinero(v)}</b></td></tr>`).join('')}</table><div id="conversor"></div></div>
+    ${f.estado === 'EMITIDA' ? `<div class="panel"><h2>Entradas</h2><p class="suave">Presente el código QR de cada asiento al ingresar al estadio.</p><div class="rejilla">${f.detalles.map((d, n) => `<figure class="entrada"><img id="qr${n}" width="200" height="200" alt="Código QR del asiento ${esc(d.asiento)}"><figcaption><b>${esc(d.equipoLocal)} vs ${esc(d.equipoVisitante)}</b><br>${esc(d.localidad)}, ${esc(d.fila)}${d.numero}<br>${esc(d.ocupanteNombre)}</figcaption></figure>`).join('')}</div></div>` : ''}
     ${cuotas.length ? `<div class="panel tabla"><h2>Tabla de amortización</h2><table><tr><th># Cuota</th><th class="num">Valor cuota</th><th class="num">Interés pagado</th><th class="num">Capital pagado</th><th class="num">Saldo</th></tr><tr><td>0</td><td></td><td></td><td></td><td class="num">${dinero(f.total)}</td></tr>${cuotas.map((q) => `<tr><td>${q.numero}</td><td class="num">${dinero(q.valorCuota)}</td><td class="num">${dinero(q.interesPagado)}</td><td class="num">${dinero(q.capitalPagado)}</td><td class="num">${dinero(q.saldo)}</td></tr>`).join('')}</table></div>` : ''}`;
+  conversor($('#conversor'), () => f.total);
+  if (f.estado === 'EMITIDA') {
+    await Promise.all(f.detalles.map(async (d, n) => {
+      const url = await imagen(`/facturas/${ruta(numero)}/entradas/${ruta(d.asiento)}/qr`);
+      const img = $(`#qr${n}`);
+      if (img) { img.onload = () => URL.revokeObjectURL(url); img.src = url; }
+    }));
+  }
 }
 
 const campo = ([id, etiqueta, tipo = 'text', requerido = true], valor = '') => {
@@ -179,7 +186,7 @@ const campo = ([id, etiqueta, tipo = 'text', requerido = true], valor = '') => {
     : `<input id="c-${id}" type="${tipo}" value="${esc(tipo === 'datetime-local' ? String(valor).slice(0, 16) : valor)}" ${tipo === 'number' ? 'step="any"' : ''} ${req}>`;
   return `<label for="c-${id}">${etiqueta}</label>${control}`;
 };
-const leer = (campos) => Object.fromEntries(campos.map(([id, , tipo]) => [id, tipo === 'number' ? Number($(`#c-${id}`).value) : $(`#c-${id}`).value]).filter(([, v]) => v !== ''));
+const leer = (campos) => Object.fromEntries(campos.map(([id, , tipo]) => [id, tipo === 'number' && $(`#c-${id}`).value !== '' ? Number($(`#c-${id}`).value) : $(`#c-${id}`).value]).filter(([, v]) => v !== ''));
 
 const CLIENTE = [['cedula', 'Cédula'], ['nombre', 'Nombre'], ['apellido', 'Apellido'], ['fechaNacimiento', 'Fecha de nacimiento', 'date'], ['genero', 'Género', ['MASCULINO', 'FEMENINO', 'OTRO']],
   ['telefono', 'Teléfono', 'tel', false], ['email', 'Correo', 'email', false], ['clave', 'Clave (mínimo 8 caracteres)', 'password', false]];
@@ -195,7 +202,7 @@ function login() {
 const TABLAS = {
   partidos: { titulo: 'Partidos', campos: [['codigo', 'Código (PAR-105)'], ['equipoLocal', 'Equipo local'], ['equipoVisitante', 'Equipo visitante'], ['fechaHora', 'Fecha y hora', 'datetime-local'], ['estadioCodigo', 'Código del estadio']] },
   paises: { titulo: 'Países', campos: [['codigo', 'Código'], ['nombre', 'Nombre'], ['continente', 'Continente', 'text', false]] },
-  estadios: { titulo: 'Estadios', campos: [['codigo', 'Código'], ['nombre', 'Nombre'], ['ciudad', 'Ciudad', 'text', false], ['capacidadTotal', 'Capacidad', 'number'], ['paisCodigo', 'Código del país']] },
+  estadios: { titulo: 'Estadios', campos: [['codigo', 'Código'], ['nombre', 'Nombre'], ['ciudad', 'Ciudad', 'text', false], ['capacidadTotal', 'Capacidad', 'number'], ['paisCodigo', 'Código del país'], ['latitud', 'Latitud', 'number', false], ['longitud', 'Longitud', 'number', false]] },
   localidades: { titulo: 'Localidades', campos: [['codigo', 'Código'], ['descripcion', 'Descripción'], ['capacidad', 'Capacidad', 'number'], ['precioBase', 'Precio base', 'number'], ['estadioCodigo', 'Código del estadio']] },
   clientes: { titulo: 'Clientes', campos: [...CLIENTE, ['rol', 'Rol', ['CLIENTE', 'ADMIN']]] },
 };
@@ -232,18 +239,23 @@ async function asiento(codigo = '') {
   $('form').onsubmit = (e) => { e.preventDefault(); location.hash = `#/asiento/${ruta($('#a').value)}`; };
   if (!codigo) return;
   const o = await api('GET', `/admin/asientos/${ruta(codigo)}`);
-  $('#r').innerHTML = `<div class="panel"><p><b>Factura:</b> <a href="#/factura/${ruta(o.factura)}">${esc(o.factura)}</a></p><p><b>Comprado por:</b> ${esc(o.clienteNombre)} ${esc(o.clienteApellido)} (${esc(o.clienteCedula)})</p><p><b>Ocupante:</b> ${esc(o.ocupanteNombre)} (${esc(o.ocupanteCedula)})</p></div>`;
+  $('#r').innerHTML = ocupacion(o);
 }
+
+const ocupacion = (o) => `<div class="panel"><p><b>Asiento:</b> ${esc(o.asiento)}</p><p><b>Factura:</b> <a href="#/factura/${ruta(o.factura)}">${esc(o.factura)}</a></p><p><b>Comprado por:</b> ${esc(o.clienteNombre)} ${esc(o.clienteApellido)} (${esc(o.clienteCedula)})</p><p><b>Ocupante:</b> ${esc(o.ocupanteNombre)} (${esc(o.ocupanteCedula)})</p></div>`;
+
+const leerQr = () => lector(vista, async (codigo) => ocupacion(await api('GET', `/admin/entradas/${ruta(codigo)}`)));
 
 function inicio() {
   vista.innerHTML = `<section class="panel"><h1>Mundial de Fútbol <span class="oro">2026</span></h1><p class="suave">Reserve sus boletos en los estadios de Estados Unidos, México y Canadá.</p><p><b class="oro">3</b> países · <b class="oro">48</b> selecciones · <b class="oro">104</b> partidos · <b class="oro">16</b> estadios</p><a class="boton" href="#/partidos">Ver partidos disponibles</a></section>`;
 }
 
-const RUTAS = { '': inicio, partidos, mapa, partido, carrito: verCarrito, compras, factura, login, admin, reporte, asiento };
+const RUTAS = { '': inicio, partidos, mapa: () => mapa(vista), partido, lector: leerQr, carrito: verCarrito, compras, factura, login, admin, reporte, asiento };
 
 async function navegar() {
   const [nombre = '', parametro] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   menu();
+  await detenerLector();
   vista.innerHTML = '<p class="suave">Cargando…</p>';
   try { await (RUTAS[nombre] || inicio)(parametro); } catch (e) { if (vista.textContent === 'Cargando…') vista.innerHTML = ''; avisar(e.message, true); menu(); }
   vista.focus({ preventScroll: true });

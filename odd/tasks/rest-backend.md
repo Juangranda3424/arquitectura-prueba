@@ -15,6 +15,7 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 - **S10 Report.** "Resumen de Ventas de un Partido": match, date, and per locality: Localidad, Vendidos, Total recaudado.
 - **S11 Seat lookup.** Seat status per match: bought, reserved or free; "identificar esa localidad en que factura fue comprada por que cliente y quien está sentado en esa localidad" (administrators only).
 - **S12 Configuration.** Database URL, user and password come from environment variables so AWS can be adopted last without code changes. No secrets in Git.
+- **S13 Mashups.** "Además debe incluir las funcionalidades de los talleres de MASHUPS vistos en clases." From the EurekaBank workshop: currency conversion through an external REST service, QR generation and reading, and a map with the current location, alternative routes and the best one by time or distance.
 
 ## Tasks
 - [x] T1 Docker stack, adjustment scripts, three API skeletons (S1, S12) | inline | 8218eda
@@ -23,6 +24,7 @@ Runner: `mvn -f servers/pom.xml test` (unit), `scripts/integration-test.sh` (HTT
 - [x] T4 TicketPremium: login, catalogue, CRUD (S9) | inline | d41edf9
 - [x] T5 TicketPremium: purchase, report, seat lookup (S8, S10, S11) | inline | d41edf9
 - [x] T6 Usage guide, full suite, independent verification (S1-S12) | inline + odd-verify (high-risk items 2 auth, 4 concurrency) | closing commit
+- [x] T7 Mashups: currency, QR tickets, map and routes (S13) | inline | commit "feat: add workshop mashups"
 
 Also delivered: web client, the only client in scope. Pending: AWS (last, implemented by the user).
 
@@ -40,3 +42,6 @@ Also delivered: web client, the only client in scope. Pending: AWS (last, implem
 - L11 Independent verification: no double sale and no permission bypass. D1 (validation errors returned as HTML) fixed. D2 (FIFA and Banco without authentication) accepted: ports bound to localhost, documented. D3 (generic conflict code when two invoices race) accepted as harmless.
 - L12 Not verified: a real AWS RDS instance. Teacher approval of REST instead of SOAP is pending. Risk: items 2 and 4 (auth, concurrency), verified independently.
 - L13 2026-12-14, user, verbatim: "Borra todo lo que no sea para la WEB. creo que estabas hacieno escritorio y movil, solo necesito la funcionalidad web". Console and desktop clients deleted (last present in commit 47fffa7); mobile never existed. The three APIs stay because the web client needs them.
+- L14 2026-12-14, user: gave the workshop "TALLER MASHUP EUREKABANK JAVA_MySQL.docx" ("aqui esta el taller") as the missing mashup definition.
+- L15 T7 RED 3 failing, GREEN 24 HTTP tests on a new database. Migration applied over a database with invoices and repeated without effect. Browser check: two alternative routes compared, no-route message from Ecuador, conversion to MXN, QR shown, camera opened with a simulated device. Not checked: scanning a printed QR with a real camera.
+- L16 Adaptation: the workshop uses QR to pay shops; here it identifies tickets, because the brief allows only cash and direct credit. Risk: item 1 (adds columns to existing tables; additive and repeatable).

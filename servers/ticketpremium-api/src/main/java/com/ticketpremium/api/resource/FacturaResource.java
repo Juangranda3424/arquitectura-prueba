@@ -8,6 +8,7 @@ import com.ticketpremium.api.repository.FacturaRepository;
 import com.ticketpremium.api.security.Autenticado;
 import com.ticketpremium.api.security.SesionActual;
 import com.ticketpremium.api.service.CompraService;
+import com.ticketpremium.api.service.GeneradorQr;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.json.JsonArray;
@@ -56,6 +57,17 @@ public class FacturaResource {
             throw ApiException.noEncontrado("No existe la factura " + numero);
         }
         return factura;
+    }
+
+    /** The ticket of one seat. Administrators read the code with GET /admin/entradas/{codigo}. */
+    @GET
+    @Path("/{numero}/entradas/{asiento}/qr")
+    @Produces({"image/png", MediaType.APPLICATION_JSON})
+    public Response qr(@PathParam("numero") String numero, @PathParam("asiento") String asiento) {
+        consultar(numero);
+        String codigo = facturas.codigoQr(numero, asiento)
+                .orElseThrow(() -> ApiException.noEncontrado("La factura no tiene una entrada emitida para ese asiento"));
+        return Response.ok(GeneradorQr.png(codigo), "image/png").header("Cache-Control", "no-store").build();
     }
 
     @GET

@@ -94,7 +94,9 @@ services:
   web:
     build: ./clients/web
     restart: unless-stopped
-    depends_on: [ticketpremium-api]
+    depends_on:
+      ticketpremium-api:
+        condition: service_healthy
     ports: ["${WEB_PORT:-8090}:80"]
 
 volumes:

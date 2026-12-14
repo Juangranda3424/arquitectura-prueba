@@ -4,11 +4,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "Estadios")
@@ -37,6 +40,16 @@ public class Estadio {
     @NotBlank
     @Size(max = 10)
     private String paisCodigo;
+
+    @DecimalMin("-90")
+    @DecimalMax("90")
+    @Column(name = "Latitud")
+    private BigDecimal latitud;
+
+    @DecimalMin("-180")
+    @DecimalMax("180")
+    @Column(name = "Longitud")
+    private BigDecimal longitud;
 
     public String getCodigo() {
         return codigo;
@@ -76,5 +89,21 @@ public class Estadio {
 
     public void setPaisCodigo(String paisCodigo) {
         this.paisCodigo = paisCodigo;
+    }
+
+    public BigDecimal getLatitud() {
+        return latitud;
+    }
+
+    public void setLatitud(BigDecimal latitud) {
+        this.latitud = latitud;
+    }
+
+    public BigDecimal getLongitud() {
+        return longitud;
+    }
+
+    public void setLongitud(BigDecimal longitud) {
+        this.longitud = longitud;
     }
 }

@@ -30,3 +30,5 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 #mapa { height:440px; border-radius:12px; margin-top:18px; color:#111; } .leaflet-popup-content a { color:#0b4f9c; }
 .pestanas { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
 @media (max-width:820px) { .columnas { grid-template-columns:1fr; } }
+#mapa { margin-top:18px; min-height:520px; } .ruta { display:block; width:100%; margin-top:8px; text-align:left; } details { margin-top:12px; } summary { cursor:pointer; color:var(--oro); } details ol { max-height:260px; overflow-y:auto; padding-left:24px; }
+.entrada { margin:0; text-align:center; } .entrada img { background:#fff; border-radius:8px; }

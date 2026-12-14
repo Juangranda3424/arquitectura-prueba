@@ -35,6 +35,9 @@ public class DetalleFactura {
     @Column(name = "Vigente")
     private boolean vigente;
 
+    @Column(name = "CodigoQr")
+    private String codigoQr;
+
     public Integer getId() {
         return id;
     }
@@ -89,5 +92,13 @@ public class DetalleFactura {
 
     public void setVigente(boolean vigente) {
         this.vigente = vigente;
+    }
+
+    public String getCodigoQr() {
+        return codigoQr;
+    }
+
+    public void setCodigoQr(String codigoQr) {
+        this.codigoQr = codigoQr;
     }
 }

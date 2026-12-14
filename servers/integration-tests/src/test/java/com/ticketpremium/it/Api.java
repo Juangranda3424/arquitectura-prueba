@@ -67,6 +67,15 @@ record Api(String base, String token) {
         return enviar("DELETE", ruta, null);
     }
 
+    byte[] bytes(String ruta) {
+        var solicitud = HttpRequest.newBuilder(URI.create(base + ruta)).header("Authorization", "Bearer " + token).build();
+        try {
+            return HTTP.send(solicitud, HttpResponse.BodyHandlers.ofByteArray()).body();
+        } catch (Exception e) {
+            throw new IllegalStateException(ruta, e);
+        }
+    }
+
     private Respuesta enviar(String metodo, String ruta, String json) {
         var solicitud = HttpRequest.newBuilder(URI.create(base + ruta)).header("Content-Type", "application/json")
                 .method(metodo, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));

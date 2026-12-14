@@ -115,9 +115,23 @@ public class FacturaRepository {
     }
 
     public Optional<OcupacionDto> ocupacion(String asiento) {
+        return ocupacion("d.asientoCodigo", asiento);
+    }
+
+    public Optional<OcupacionDto> ocupacionPorQr(String codigo) {
+        return ocupacion("d.codigoQr", codigo);
+    }
+
+    public Optional<String> codigoQr(String factura, String asiento) {
+        return em.createQuery("SELECT d.codigoQr FROM DetalleFactura d, Factura f WHERE d.facturaNumero = f.numero"
+                + " AND f.estado = 'EMITIDA' AND f.numero = :factura AND d.asientoCodigo = :asiento", String.class)
+                .setParameter("factura", factura).setParameter("asiento", asiento).getResultStream().findFirst();
+    }
+
+    private Optional<OcupacionDto> ocupacion(String campo, String valor) {
         return em.createQuery("SELECT NEW com.ticketpremium.api.dto.OcupacionDto(d.asientoCodigo, f.numero, c.cedula, c.nombre,"
                 + " c.apellido, d.ocupanteCedula, d.ocupanteNombre) FROM DetalleFactura d, Factura f, Cliente c"
                 + " WHERE d.facturaNumero = f.numero AND f.clienteCedula = c.cedula AND f.estado = 'EMITIDA'"
-                + " AND d.asientoCodigo = :asiento", OcupacionDto.class).setParameter("asiento", asiento).getResultStream().findFirst();
+                + " AND " + campo + " = :valor", OcupacionDto.class).setParameter("valor", valor).getResultStream().findFirst();
     }
 }

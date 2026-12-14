@@ -15,6 +15,11 @@ if [ "$ready" != "1" ]; then
   done
 fi
 
+for script in migrations/*.sql; do
+  echo "Running $script"
+  run -i "$script"
+done
+
 # Each API gets its own login, limited to its own database.
 create_user() {
   run -v LOGIN="$2" PASS="${3//\'/\'\'}" DB="$1" -i app-user.sql > /dev/null

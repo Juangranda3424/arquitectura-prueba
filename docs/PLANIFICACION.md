@@ -75,7 +75,7 @@ El enunciado tiene contradicciones y vacíos. Si no hay otra indicación, se apl
 |---|---|---|
 | D1 | El enunciado pide SOAP; el estudiante eligió REST | **Decidido: RESTful Java.** Falta la aprobación del docente |
 | D2 | El texto indica 35 % para el crédito máximo; la fórmula usa 30 % | 30 % (la fórmula), como valor configurable |
-| D3 | "Talleres de MASHUPS vistos en clases" no están descritos | Mapa del estadio con Leaflet y OpenStreetMap. Se necesita la lista de talleres |
+| D3 | "Talleres de MASHUPS vistos en clases" | **Resuelto** con el taller de EurekaBank: conversión de moneda, códigos QR y mapa con la mejor ruta. Ver el [README](../README.md#mashups) |
 | D4 | No se indica el valor del IVA | 15 %, según la captura de la pantalla de pago |
 | D5 | "Ser cliente de la empresa que comercializa" no se puede comprobar en el Banco | TicketPremium valida su propio cliente; el Banco valida que exista y esté `ACTIVO` en su base |
 | D6 | El enunciado pide que los clientes invoquen el servicio de partidos de FIFA | Lo consumen a través de TicketPremium |
@@ -232,7 +232,7 @@ Inicio, catálogo de partidos, selección de asientos, carrito y pago, mis compr
 - [x] Crédito directo con sus reglas y tabla de amortización
 - [x] Mapa del estadio con asientos libres, reservados y comprados
 - [x] Consulta de factura, cliente y ocupante por asiento
-- [ ] Mashups de los talleres de clase
+- [x] Mashups de los talleres de clase
 - [ ] Bases de datos en AWS (fase final)
 
 ## Siguiente paso

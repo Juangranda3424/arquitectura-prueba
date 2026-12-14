@@ -7,6 +7,13 @@ export const sesion = {
   get esAdmin() { return this.datos?.cliente.rol === 'ADMIN'; },
 };
 
+/** Downloads a protected image and returns a URL for an <img>. */
+export async function imagen(ruta) {
+  const r = await fetch(BASE + ruta, { headers: { Authorization: `Bearer ${sesion.datos?.token}` } });
+  if (!r.ok) throw new Error('No se pudo cargar el código QR');
+  return URL.createObjectURL(await r.blob());
+}
+
 export async function api(metodo, ruta, cuerpo) {
   const cabeceras = { 'Content-Type': 'application/json' };
   if (sesion.datos) cabeceras.Authorization = `Bearer ${sesion.datos.token}`;
