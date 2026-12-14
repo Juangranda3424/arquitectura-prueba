@@ -1,0 +1,86 @@
+# TicketPremium · Mundial FIFA 2026
+
+Venta de boletos con tres sistemas REST independientes en Java (Jakarta EE) y SQL Server.
+
+| Sistema | Dirección | Base de datos |
+|---|---|---|
+| Cliente web | http://localhost:8090 | — |
+| TicketPremium API | http://localhost:8080/api/v1 | `TicketPremiumDB` |
+| FIFA API | http://localhost:8081/api/v1 | `FifaDB` |
+| Banco API | http://localhost:8082/api/v1 | `BancoDB` |
+
+## Puesta en marcha
+
+Requisitos: Docker con Compose, JDK 17 o superior y Maven.
+
+```bash
+cp .env.example .env                      # cambiar las contraseñas
+mvn -f servers/pom.xml package            # compila las tres API
+docker compose up -d --build --wait fifa-api banco-api ticketpremium-api web
+```
+
+La primera vez tarda alrededor de un minuto mientras se crean las bases.
+
+Cliente de consola: `mvn -q -f clients/console/pom.xml compile exec:java`
+
+## Variables de entorno (`.env`)
+
+| Variable | Uso |
+|---|---|
+| `MSSQL_SA_PASSWORD` | Administrador del SQL Server local |
+| `FIFA_DB_PASSWORD`, `BANCO_DB_PASSWORD`, `TICKET_DB_PASSWORD` | Usuario de cada API, con acceso solo a su base |
+| `APP_REFERENCE_DATE` | Fecha que FIFA considera "hoy". Vacía: fecha real (los partidos ya se jugaron) |
+| `TZ` | Zona horaria |
+| `SQL_PORT`, `TICKET_PORT`, `FIFA_PORT`, `BANCO_PORT`, `WEB_PORT` | Puertos locales |
+| `DB_HOST`, `DB_PORT`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD` | Solo para AWS |
+
+Las contraseñas necesitan al menos 8 caracteres con mayúsculas, minúsculas, números y símbolos.
+
+## Usuarios de demostración
+
+| Usuario | Clave | Para probar |
+|---|---|---|
+| `monster@ticketpremium.com` | `Admin2026!` | Administración, reporte y consulta de asientos |
+| `1718765439`, `1709876542`, `1712345683` | `Cliente2026!` | Efectivo y crédito (máximo 2 160,00) |
+| `1712345691` | `Cliente2026!` | Crédito rechazado: no es cliente del banco |
+
+Son claves públicas de demostración: cámbielas antes de publicar el sistema.
+
+Para ver cada motivo de rechazo: `GET http://localhost:8082/api/v1/clientes/{cedula}/elegibilidad` con `1712345680` (menor de 25 años), `1712345681` (inactivo) o `1712345682` (sin depósito en el último mes).
+
+## Servicios principales
+
+| Servicio | Ruta |
+|---|---|
+| Partidos disponibles | FIFA `GET /partidos/disponibles` |
+| Localidades con precio y disponibilidad | FIFA `GET /partidos/{codigo}/localidades` |
+| Disminuir la disponibilidad | FIFA `POST /reservas` y `POST /reservas/{id}/confirmacion` |
+| Sujeto de crédito y monto máximo | Banco `GET /clientes/{cedula}/elegibilidad` y `/monto-maximo` |
+| Crédito y amortización | Banco `POST /creditos` y `GET /creditos/{codigo}/amortizacion` |
+| Compra | TicketPremium `POST /reservas` y `POST /facturas` |
+| Reporte de ventas | TicketPremium `GET /admin/reportes/ventas/{partido}` |
+| Factura, cliente y ocupante de un asiento | TicketPremium `GET /admin/asientos/{codigo}` |
+| CRUD | TicketPremium `/admin/paises`, `/estadios`, `/localidades`, `/partidos`, `/clientes` |
+
+Las rutas privadas usan la cabecera `Authorization: Bearer <token>`, con el token de `POST /auth/login`.
+
+## Pruebas
+
+```bash
+mvn -f servers/pom.xml package     # pruebas unitarias
+scripts/integration-test.sh        # pruebas HTTP en un entorno desechable
+```
+
+## Paso a AWS
+
+1. Crear una instancia de Amazon RDS for SQL Server y permitir el puerto 1433 solo desde su IP.
+2. Completar `DB_HOST`, `DB_PORT`, `DB_ADMIN_USER` y `DB_ADMIN_PASSWORD` en `.env`.
+3. Ejecutar otra vez `docker compose up -d --build --wait fifa-api banco-api ticketpremium-api web`. El servicio `db-init` crea las bases y los usuarios en RDS.
+
+No hay que cambiar código. Este paso aún no se ha probado contra una instancia real.
+
+## Si todos los créditos se rechazan
+
+Los depósitos de prueba se crean con la fecha de instalación. Pasado un mes hay que renovarlos con `database/adjustments/banco_movimientos.sql`.
+
+Más detalles: [planificación](docs/PLANIFICACION.md).

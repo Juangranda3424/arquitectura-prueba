@@ -99,7 +99,7 @@ FROM [dbo].[Asientos] a JOIN [dbo].[Partidos] p ON p.[Codigo] = a.[PartidoCodigo
 WHERE p.[Codigo] >= N'PAR-073';
 GO
 
--- Demo passwords (the original ones are unknown): see docs/GUIA.md
+-- Demo passwords (the original ones are unknown): see README.md
 UPDATE [dbo].[Clientes] SET [PasswordHash] = N'$2a$11$g.BF6LBeqOkP2szQOVVSgeitG6wPa3FN7Ekj/o0ERBifQPQcVzXha' WHERE [Rol] = N'ADMIN';
 UPDATE [dbo].[Clientes] SET [PasswordHash] = N'$2a$11$k34pneYE4v5Ogs637ae/o.v5UkWeUT1oynWX.6098qE8DgKVs6Y76' WHERE [Rol] = N'CLIENTE';
 GO

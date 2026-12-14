@@ -35,9 +35,9 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     entrypoint: ["/bin/bash", "/database/init.sh"]
     environment:
-      DB_HOST: sqlserver
-      DB_ADMIN_USER: sa
-      DB_ADMIN_PASSWORD: ${MSSQL_SA_PASSWORD}
+      DB_HOST: ${DB_HOST:-sqlserver}
+      DB_ADMIN_USER: ${DB_ADMIN_USER:-sa}
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:-${MSSQL_SA_PASSWORD}}
       FIFA_DB_PASSWORD: ${FIFA_DB_PASSWORD:?}
       BANCO_DB_PASSWORD: ${BANCO_DB_PASSWORD:?}
       TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD:?}
@@ -49,8 +49,8 @@ services:
   fifa-api:
     <<: *api
     environment:
-      DB_HOST: sqlserver
-      DB_PORT: "1433"
+      DB_HOST: ${DB_HOST:-sqlserver}
+      DB_PORT: ${DB_PORT:-1433}
       DB_NAME: FifaDB
       DB_TRUST_CERTIFICATE: "true"
       DB_USER: fifa_app
@@ -65,8 +65,8 @@ services:
       <<: *api-build
       context: ./servers/banco-api
     environment:
-      DB_HOST: sqlserver
-      DB_PORT: "1433"
+      DB_HOST: ${DB_HOST:-sqlserver}
+      DB_PORT: ${DB_PORT:-1433}
       DB_NAME: BancoDB
       DB_TRUST_CERTIFICATE: "true"
       DB_USER: banco_app
@@ -80,8 +80,8 @@ services:
       <<: *api-build
       context: ./servers/ticketpremium-api
     environment:
-      DB_HOST: sqlserver
-      DB_PORT: "1433"
+      DB_HOST: ${DB_HOST:-sqlserver}
+      DB_PORT: ${DB_PORT:-1433}
       DB_NAME: TicketPremiumDB
       DB_TRUST_CERTIFICATE: "true"
       DB_USER: ticket_app
@@ -90,6 +90,12 @@ services:
       BANCO_API_URL: http://banco-api:8080/api/v1
       TZ: ${TZ:-America/Guayaquil}
     ports: ["${TICKET_PORT:-8080}:8080"]
+
+  web:
+    build: ./clients/web
+    restart: unless-stopped
+    depends_on: [ticketpremium-api]
+    ports: ["${WEB_PORT:-8090}:80"]
 
 volumes:
   sqldata:
