@@ -21,6 +21,30 @@ docker compose up -d --build --wait fifa-api banco-api ticketpremium-api web
 
 La primera vez tarda alrededor de un minuto mientras se crean las bases.
 
+## Clientes
+
+Los cuatro muestran partidos y localidades, compran en efectivo o a crédito y muestran las facturas. Necesitan las API encendidas. Los comandos se ejecutan desde la raíz.
+
+| Cliente | Carpeta | Comando |
+|---|---|---|
+| Web | `clients/web` | `docker compose up -d --build web` y abrir http://localhost:8090 |
+| Consola | `clients/console` | `mvn -q -f clients/console/pom.xml compile exec:java` |
+| Escritorio (Swing) | `clients/desktop` | `mvn -q -f clients/desktop/pom.xml compile exec:java` |
+| Móvil (Android) | `clients/mobile` | Ver abajo |
+
+La administración, el reporte y los mashups están solo en la web. Consola y escritorio usan otra dirección si se define `TICKET_URL`.
+
+**Móvil en un teléfono por USB** (con la depuración USB activada):
+
+```bash
+export ANDROID_HOME=~/Android/Sdk
+cd clients/mobile && ./gradlew assembleDebug
+adb -d install -r app/build/outputs/apk/debug/app-debug.apk
+adb -d reverse tcp:8080 tcp:8080     # repetir cada vez que se reconecte el cable
+```
+
+Por Wi-Fi no hace falta `adb reverse`: en la app, menú **Servidor**, escriba `http://IP-DE-LA-COMPUTADORA:8080/api/v1`. En el emulador funciona sin configurar nada.
+
 ## Variables de entorno (`.env`)
 
 | Variable | Uso |

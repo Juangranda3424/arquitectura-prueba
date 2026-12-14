@@ -1,15 +1,15 @@
 # Planificación: TicketPremium FIFA 2026 con RESTful Java
 
-> **Estado (14/12/2026):** terminadas las fases 0 a 4 (las tres API y la web). El único cliente es la web, por decisión del estudiante. Falta AWS. Para instalar, ver el [README](../README.md).
+> **Estado (14/12/2026):** terminadas las fases 0 a 4 (las tres API y la web). Están hechos los cuatro clientes del enunciado: web, consola, escritorio y móvil. Falta AWS. Para instalar, ver el [README](../README.md).
 
-Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) que se integran mediante servicios REST en Java, más un **cliente web**. Cada sistema tiene su propia aplicación, su propio puerto y su propia base de datos SQL Server. Se desarrolla con las bases en Docker y, al final, **las bases se migran a la nube en AWS**.
+Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) que se integran mediante servicios REST en Java, más **cuatro clientes** (consola, escritorio, web y móvil). Cada sistema tiene su propia aplicación, su propio puerto y su propia base de datos SQL Server. Se desarrolla con las bases en Docker y, al final, **las bases se migran a la nube en AWS**.
 
 > **Advertencia:** el enunciado exige *"Web Services que utilicen el protocolo SOAP y como herramienta JAVA"*. Este plan usa RESTful Java por decisión del estudiante; conviene tener la aprobación del docente. Ver [decisión D1](#2-decisiones-por-confirmar).
 
 ## 1. Arquitectura
 
 ```text
-                Cliente web
+   Web · Consola · Escritorio · Móvil
                      │ REST/JSON
              ┌───────▼────────┐
              │ TicketPremium  │──► TicketPremiumDB
@@ -26,7 +26,7 @@ Se construirán **tres sistemas independientes** (FIFA, Banco y TicketPremium) q
 **Reglas de la arquitectura**
 
 - Ningún sistema lee la base de datos de otro. Toda integración pasa por REST.
-- La web solo habla con TicketPremium, que a su vez consulta a FIFA y al Banco.
+- Los clientes solo hablan con TicketPremium, que a su vez consulta a FIFA y al Banco.
 - FIFA es la autoridad sobre partidos disponibles, precios y estado de los asientos. TicketPremium es la autoridad sobre clientes y facturas.
 
 ### Tecnologías propuestas
@@ -62,6 +62,9 @@ PruebaJuan/
 │   ├── banco-api/
 │   └── ticketpremium-api/
 └── clients/
+    ├── console/
+    ├── desktop/
+    ├── mobile/
     └── web/
 ```
 
@@ -224,7 +227,7 @@ Inicio, catálogo de partidos, selección de asientos, carrito y pago, mis compr
 
 - [x] Tres sistemas separados, con tres bases de datos
 - [x] Servicios FIFA: partidos, localidades y disminución de disponibilidad
-- [x] Cliente web
+- [x] Clientes de consola (Java), escritorio (Swing), web y móvil (Android con Java)
 - [x] Compra de varios partidos y localidades en una factura con IVA
 - [x] Reporte de ventas por partido: localidad, vendidos y total recaudado
 - [x] CRUD con MVC de países, estadios, localidades, partidos y clientes

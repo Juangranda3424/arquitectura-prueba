@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#071426</color>
+    <color name="oro">#D0AD4C</color>
+    <style name="Tema" parent="@android:style/Theme.Material">
+        <item name="android:colorPrimary">@color/fondo</item>
+        <item name="android:colorPrimaryDark">@color/fondo</item>
+        <item name="android:colorAccent">@color/oro</item>
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>
